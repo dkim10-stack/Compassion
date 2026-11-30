@@ -239,7 +239,6 @@ html.mode-control #overlay{display:none}
 .brand{display:flex;align-items:center;gap:10px;font-family:var(--bug-font);font-weight:700;font-size:26px;letter-spacing:2px}
 .brand b{color:var(--accent);font-weight:700}
 .brand small{font-family:var(--bug-font);font-weight:700;font-size:11px;letter-spacing:3px;color:#fff;margin-left:6px}
-.brand .dot{width:12px;height:12px;border-radius:0;background:#ff3355}
 .top-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .cp-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
 .cp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:12px 16px 24px;max-width:1800px;margin:0 auto}
@@ -338,7 +337,6 @@ input[type=file].inp{padding:7px;font-size:12px;cursor:pointer}
 /* Keep the top bar on one line as the window narrows */
 .cp-top{flex-wrap:nowrap}
 @media (max-width:1180px){.brand small{display:none}.tab{padding:9px 18px}}
-@media (max-width:940px){.top-actions [data-act=openOverlay]{display:none}}
 @media (max-width:640px){.brand{font-size:20px}.tab{padding:8px 12px;letter-spacing:1px}}
 /* GAME tab always fits the window: it keeps its desktop layout and is scaled down by script when space is short. */
 .cp-scroll.fit{overflow:hidden}
@@ -475,13 +473,12 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
      ===================================================================== -->
 <div id="control" class="cp">
   <header class="cp-top">
-    <div class="brand"><span class="dot"></span>YISSPN <b>LIVE</b><small>CONTROL PANEL</small></div>
+    <div class="brand">YISSPN <b>LIVE</b><small>CONTROL PANEL</small></div>
     <nav class="tabs" role="tablist">
       <button class="tab on" data-tab-btn="game" role="tab">GAME</button>
       <button class="tab" data-tab-btn="setup" role="tab">SETUP</button>
     </nav>
     <div class="top-actions">
-      <button class="btn sm" data-act="openOverlay">OPEN OVERLAY WINDOW</button>
       <button class="btn sm danger" data-act="resetGame">RESET GAME</button>
     </div>
   </header>
@@ -957,7 +954,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
         card.num.parentNode.style.display = (p.num || p.pos) ? '' : 'none';
         setText(card.name, p.name || '');
         fitText(card.name, 18, 12);
-        var src = readPhoto(team, i);
+        var src = team === 'home' ? readPhoto(team, i) : ''; // away lineup never shows photos
         if (src) { if (card.img.getAttribute('src') !== src) card.img.src = src; card.photo.classList.add('has-img'); }
         else { card.img.removeAttribute('src'); card.photo.classList.remove('has-img'); }
       }
@@ -1150,20 +1147,23 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     // ---- Build roster matrix and stat logger ----
     function buildRoster(team, tableId) {
       var tbl = $(tableId);
-      var html = '<thead><tr><th>JERSEY #</th><th>PLAYER NAME</th><th>POS</th><th>PHOTO</th></tr></thead><tbody>';
+      var photos = team === 'home'; // only the home lineup has player photos
+      var html = '<thead><tr><th>JERSEY #</th><th>PLAYER NAME</th><th>POS</th>' + (photos ? '<th>PHOTO</th>' : '') + '</tr></thead><tbody>';
       for (var i = 0; i < 5; i++) {
         html += '<tr>' +
           '<td><input class="inp" maxlength="3" data-bind="' + team + '.roster.' + i + '.num" aria-label="' + team + ' starter ' + (i + 1) + ' jersey"></td>' +
           '<td><input class="inp" maxlength="40" data-bind="' + team + '.roster.' + i + '.name" aria-label="' + team + ' starter ' + (i + 1) + ' name"></td>' +
           '<td class="pos-cell"><input class="inp" maxlength="3" data-type="upper" data-bind="' + team + '.roster.' + i + '.pos" aria-label="' + team + ' starter ' + (i + 1) + ' position"></td>' +
-          '<td class="ph"><label class="ph-btn" title="Upload player photo" data-ph="' + team + '.' + i + '"><img alt=""><span>+</span>' +
+          (photos ? '<td class="ph"><label class="ph-btn" title="Upload player photo" data-ph="' + team + '.' + i + '"><img alt=""><span>+</span>' +
             '<input type="file" accept="image/*" data-photo="' + team + '.' + i + '"></label>' +
-            '<button class="ph-x" title="Remove photo" data-act="clearPhoto" data-team="' + team + '" data-n="' + i + '">×</button></td>' +
+            '<button class="ph-x" title="Remove photo" data-act="clearPhoto" data-team="' + team + '" data-n="' + i + '">×</button></td>' : '') +
           '</tr>';
       }
       tbl.innerHTML = html + '</tbody>';
     }
     buildRoster('home', 'rosterHome');
+    // Away photos are no longer used: free their storage space.
+    for (var ai = 0; ai < 5; ai++) { try { localStorage.removeItem(photoKey('away', ai)); } catch (e) {} }
     buildRoster('away', 'rosterAway');
 
     var LOG_ROWS = [
@@ -1506,9 +1506,6 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
         case 'clearPhoto':
           try { localStorage.removeItem(photoKey(t, parseInt(d.n, 10))); } catch (e) {}
           renderPhotos(); toast('Photo removed.');
-          return;
-        case 'openOverlay':
-          window.open(location.href.replace(/#.*$/, '') + '#overlay', 'yisspn_overlay', 'width=1280,height=720');
           return;
         case 'resetGame': {
           if (!confirm('Reset scores, fouls, stats, period and clock? Team names, colors, logos and rosters are kept.')) return;
