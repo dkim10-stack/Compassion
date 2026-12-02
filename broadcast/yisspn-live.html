@@ -342,7 +342,8 @@ input[type=file].inp{padding:7px;font-size:12px;cursor:pointer}
 .cp-scroll.fit{overflow:hidden}
 .cp-grid.game-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;max-width:none;padding:10px 14px;gap:10px;transform-origin:0 0}
 .game-grid .span-3{grid-column:1/-1}
-.game-grid .trig{grid-template-columns:2fr 1fr}
+.game-grid .trig{grid-template-columns:2fr 1fr 2fr}
+.cam-btn{overflow:hidden;text-overflow:ellipsis}
 .game-grid .pop-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
 .stat-table{width:100%;border-collapse:separate;border-spacing:0 5px;min-width:760px}
 .stat-table th{font-family:var(--bug-font);font-weight:700;font-size:10px;letter-spacing:1px;line-height:1.3;color:#fff;text-align:center;padding-bottom:2px}
@@ -366,6 +367,12 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
 .logo-row .logo{width:44px;height:44px}
 .logo-row .logo .mono{font-size:14px}
 .logo-row .field{flex:1}
+.cam-setup{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.cam-setup>label{font-family:var(--bug-font);font-weight:700;font-size:10px;letter-spacing:2px;color:#fff;margin-top:4px}
+.cam-setup>.btn{align-self:flex-start;margin-top:4px}
+.scene-pick{display:flex;flex-wrap:wrap;gap:6px}
+.scene-pick .btn{padding:8px 12px;font-size:12px}
+.scene-pick:empty::before{content:"—";color:#fff;opacity:.5}
 
 .roster{width:100%;border-collapse:collapse}
 .roster th{font-family:var(--bug-font);font-weight:700;font-size:10px;letter-spacing:2px;color:#fff;text-align:left;padding:4px 4px}
@@ -570,6 +577,13 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
         <span class="lbl">LIVE STATS CARD</span>
         <div class="btns one"><button class="btn" data-act="stats" id="tgStats">SHOW STATS</button></div>
       </div>
+      <div class="trig-group">
+        <span class="lbl">CAMERA · ← / → KEYS</span>
+        <div class="btns">
+          <button class="btn cam-btn" data-act="cam" data-side="left" id="camLeftBtn">◀ CAMERA</button>
+          <button class="btn cam-btn" data-act="cam" data-side="right" id="camRightBtn">CAMERA ▶</button>
+        </div>
+      </div>
     </section>
 
     <!-- STAT POP-UP CONTROLS -->    </section>
@@ -640,6 +654,14 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     <!-- PRE-GAME CONFIGURATION: BROADCAST -->
     <section class="card">
       <div class="field"><label>LABEL UNDER SCOREBOARD (LEAVE EMPTY TO HIDE)</label><input class="inp" maxlength="40" data-bind="settings.label"></div>
+      <div class="cam-setup">
+        <label>← LEFT ARROW SWITCHES TO</label>
+        <div class="scene-pick" data-cam="camLeft"></div>
+        <label>→ RIGHT ARROW SWITCHES TO</label>
+        <div class="scene-pick" data-cam="camRight"></div>
+        <button class="btn sm" data-act="refreshScenes">REFRESH SCENE LIST</button>
+        <p class="note" id="camNote"></p>
+      </div>
     </section>
   </main>
   </div>
@@ -710,7 +732,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       show: { bug: true, lineup: null, stats: false },
       flash: { id: 0, team: 'home' },
       pop: { id: 0, key: null, secs: 5 },
-      settings: { label: 'KAIAC Conference', periods: 4, periodMin: 8, otMin: 4, bonusAt: 5, resetFouls: true, ftAuto: true }
+      settings: { label: 'KAIAC Conference', camLeft: '', camRight: '', periods: 4, periodMin: 8, otMin: 4, bonusAt: 5, resetFouls: true, ftAuto: true }
     };
   }
 
@@ -1503,6 +1525,9 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
           try { localStorage.removeItem(LOGO_KEY[t]); } catch (e) {}
           toast(t.toUpperCase() + ' logo cleared.');
           break;
+        case 'cam': switchCam(d.side); return;
+        case 'pickScene': state.settings[d.key] = d.scene; save(); renderCams(); return;
+        case 'refreshScenes': obsRefresh(); toast('Scene list refreshed.'); return;
         case 'clearPhoto':
           try { localStorage.removeItem(photoKey(t, parseInt(d.n, 10))); } catch (e) {}
           renderPhotos(); toast('Photo removed.');
@@ -1527,6 +1552,51 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       if (!b || !root.contains(b)) return;
       act(b.dataset);
     });
+
+    // ---- Camera switching through OBS (needs the Controls source's Page permissions set to
+    //      "Advanced access to OBS"). Left/Right arrows and the GAME tab camera buttons switch scenes. ----
+    var obs = window.obsstudio || null, obsScenes = [], obsCurrent = '', obsLevel = -1;
+    function camName(side) { return state.settings[side === 'left' ? 'camLeft' : 'camRight'] || ''; }
+    function renderCams() {
+      [['left', 'camLeftBtn', '◀ '], ['right', 'camRightBtn', '']].forEach(function (c) {
+        var btn = $(c[1]), name = camName(c[0]);
+        setText(btn, c[0] === 'left' ? '◀ ' + (name || 'LEFT CAMERA') : (name || 'RIGHT CAMERA') + ' ▶');
+        btn.classList.toggle('on', !!name && name === obsCurrent);
+      });
+      root.querySelectorAll('.scene-pick').forEach(function (box) {
+        var key = box.getAttribute('data-cam');
+        box.innerHTML = '';
+        obsScenes.forEach(function (sc) {
+          var b = document.createElement('button');
+          b.className = 'btn' + (state.settings[key] === sc ? ' on' : '');
+          b.setAttribute('data-act', 'pickScene'); b.setAttribute('data-key', key); b.setAttribute('data-scene', sc);
+          b.textContent = sc;
+          box.appendChild(b);
+        });
+      });
+      var note = $('camNote');
+      if (!obs) note.textContent = 'Camera switching works only inside OBS (in the Interact window).';
+      else if (obsLevel >= 0 && obsLevel < 4) note.textContent = 'OBS has not allowed scene switching yet: right-click the Controls source → Properties → Page permissions → "Advanced access to OBS".';
+      else if (!obsScenes.length) note.textContent = 'No scenes found yet: press REFRESH SCENE LIST.';
+      else note.textContent = 'Pick the scene each arrow key switches to.';
+    }
+    function obsRefresh() {
+      if (!obs) { renderCams(); return; }
+      if (obs.getControlLevel) obs.getControlLevel(function (lvl) { obsLevel = lvl; renderCams(); });
+      if (obs.getScenes) obs.getScenes(function (list) { obsScenes = Array.isArray(list) ? list : []; renderCams(); });
+      if (obs.getCurrentScene) obs.getCurrentScene(function (sc) { obsCurrent = (sc && sc.name) || ''; renderCams(); });
+      renderCams();
+    }
+    window.addEventListener('obsSceneChanged', function (e) { obsCurrent = (e.detail && e.detail.name) || ''; renderCams(); });
+    window.addEventListener('obsSceneListChanged', obsRefresh);
+    function switchCam(side) {
+      var name = camName(side);
+      if (!obs || !obs.setCurrentScene) { toast('Camera switching only works inside OBS.'); return; }
+      if (obsLevel >= 0 && obsLevel < 4) { toast('Allow it first: Controls → Properties → Page permissions → Advanced access to OBS.'); return; }
+      if (!name) { toast('Choose the camera scenes in SETUP first.'); return; }
+      obs.setCurrentScene(name);
+      obsCurrent = name; renderCams();
+    }
 
     // ---- Diagnostic key log: press ` (backquote) to show/hide. Lists the raw key events the browser receives. ----
     var keyLogEl = $('keyLog'), keyLog = [], keyLogT0 = 0;
@@ -1557,7 +1627,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     //   F            home foul                  J       away foul
     //   Z            undo last score, foul or stat change
     //   = / -        clock +1s / -1s            Shift + = / -       clock +0.1s / -0.1s
-    //   Arrow keys are left free for OBS hotkeys (e.g. switching cameras), so the panel ignores them.
+    //   Left / Right switch OBS camera scenes (chosen in SETUP); Up / Down do nothing.
     var KEYS = {
       Digit1: { act: 'score', team: 'home', n: '1' }, Digit2: { act: 'score', team: 'home', n: '2' }, Digit3: { act: 'score', team: 'home', n: '3' },
       Digit8: { act: 'score', team: 'away', n: '1' }, Digit9: { act: 'score', team: 'away', n: '2' }, Digit0: { act: 'score', team: 'away', n: '3' },
@@ -1596,6 +1666,12 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       var typing = a && (a.tagName === 'TEXTAREA' || a.tagName === 'SELECT' || a.isContentEditable ||
         (a.tagName === 'INPUT' && !/^(button|checkbox|radio|color|file|submit|reset|range)$/i.test(a.type)));
       if (typing || e.metaKey || e.ctrlKey || e.altKey) { isHeldRepeat(e); return; }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (a && a.blur && a !== document.body) a.blur();
+        switchCam(e.key === 'ArrowLeft' ? 'left' : 'right');
+        return;
+      }
       var isSpace = e.code === 'Space' || e.key === ' ';
       var clockDir = (e.code === 'Equal' || e.code === 'NumpadAdd') ? 1
         : (e.code === 'Minus' || e.code === 'NumpadSubtract') ? -1 : 0;
@@ -1618,6 +1694,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     // ---- Render ----
     function render() {
       queueFit();
+      if ($('camLeftBtn')) renderCams();
       applyTheme(state);
       renderOutputs(root, state);
       setText($('cpPeriod'), periodLong(state));
@@ -1666,6 +1743,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     if (!readRaw()) { try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {} }
     populateInputs(true);
     renderPhotos();
+    obsRefresh();
     render();
     clockLoop();
   }
