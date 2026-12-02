@@ -148,10 +148,10 @@ html.mode-control #overlay{display:none}
   transform:translateY(400px);transition:transform .7s var(--ease-out);z-index:30}
 .lineup.show{transform:none}
 /* Coaches box between the team box and the player cards */
-.lu-coach{flex:none;width:230px;display:flex;flex-direction:column;background:rgba(10,12,18,.94);box-shadow:0 10px 30px rgba(0,0,0,.45);
+.lu-coach{flex:none;width:195px;display:flex;flex-direction:column;background:rgba(10,12,18,.94);box-shadow:0 10px 30px rgba(0,0,0,.45);
   opacity:0;transform:translateY(40px);transition:opacity .4s ease,transform .55s var(--ease-out)}
 .lineup.show .lu-coach{opacity:1;transform:none;transition-delay:.13s}
-.lu-co{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 18px;min-height:0;overflow:hidden}
+.lu-co{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 14px;min-height:0;overflow:hidden}
 .lu-co+.lu-co{border-top:3px solid var(--c)}
 .lu-co small{font-size:12px;letter-spacing:1.5px;line-height:1}
 .lu-co b{display:block;font-size:24px;line-height:1.1;text-transform:uppercase;overflow-wrap:anywhere}
@@ -1100,13 +1100,16 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     var luTarget = null, luShown = null, luTimer = null;
     function fillLineup(team, s) {
       var t = s[team];
-      [['luHead', t.coach], ['luAsst', t.asst1]].forEach(function (c) {
-        var el = $(c[0]), box = el.parentNode, size = 24;
-        setText(el, (c[1] || '').trim() || '—');
-        el.style.fontSize = size + 'px';
-        // shrink long names until they fit their half of the box (two lines allowed)
-        while (size > 14 && (el.scrollWidth > box.clientWidth - 36 || box.scrollHeight > box.clientHeight)) { size -= 1; el.style.fontSize = size + 'px'; }
+      // Both coach names use the same size: 24px, or smaller only if a long name would not fit its half of the box.
+      var coachEls = [['luHead', t.coach], ['luAsst', t.asst1]].map(function (c) {
+        var el = $(c[0]); setText(el, (c[1] || '').trim() || '—'); return el;
       });
+      var size = 24;
+      function coachOverflow() {
+        return coachEls.some(function (el) { var box = el.parentNode; return el.scrollWidth > box.clientWidth - 28 || box.scrollHeight > box.clientHeight; });
+      }
+      coachEls.forEach(function (el) { el.style.fontSize = size + 'px'; });
+      while (size > 14 && coachOverflow()) { size -= 1; coachEls.forEach(function (el) { el.style.fontSize = size + 'px'; }); }
       lineup.classList.remove('t-home', 't-away'); lineup.classList.add('t-' + team);
       setLogoEl($('luLogo'), team, s);
       for (var i = 0; i < 5; i++) {
