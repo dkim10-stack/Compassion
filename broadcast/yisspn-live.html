@@ -217,10 +217,11 @@ html.mode-control #overlay{display:none}
 .pre-side b{font-size:40px;letter-spacing:1px}
 .pre-mid{display:flex;flex-direction:column;background:#0c0f17}
 .pre-title{flex:none;padding:22px 0;text-align:center;font-size:20px;letter-spacing:3px;background:#161a24}
-.pre-row{flex:1;display:grid;grid-template-columns:170px 1fr 170px;align-items:center;padding:0 26px;border-top:1px solid rgba(255,255,255,.08)}
+.pre-row{flex:1;display:grid;grid-template-columns:200px 1fr 200px;align-items:center;padding:0 26px;border-top:1px solid rgba(255,255,255,.08)}
 .pre-row[hidden]{display:none}
 .pre-row .lbl{text-align:center;font-size:19px;line-height:1.3;letter-spacing:1px}
-.pre-row .v{justify-self:start;min-width:130px;padding:10px 16px;text-align:center;font-size:46px;line-height:1;transition:background-color .4s}
+.pre-row .v{justify-self:start;min-width:130px;padding:10px 16px;text-align:center;font-size:46px;line-height:1;white-space:nowrap;transition:background-color .4s}
+.pre-row .v small{font-size:26px;margin-left:3px}
 .pre-row .v.r{justify-self:end}
 .pre-row .v.h.lead{background:var(--home);color:var(--home-ink)}
 .pre-row .v.a.lead{background:var(--away);color:var(--away-ink)}
@@ -1079,12 +1080,13 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     function renderPre(s) {
       var P = s.pre || {}, n = function (v) { return Math.max(0, parseInt(v, 10) || 0); };
       var hw = n(P.homeW), hl = n(P.homeL), aw = n(P.awayW), al = n(P.awayL);
-      setText($('preRecH'), hw + '-' + hl); setText($('preRecA'), aw + '-' + al);
+      $('preRecH').innerHTML = hw + '<small>W</small> ' + hl + '<small>L</small>';
+      $('preRecA').innerHTML = aw + '<small>W</small> ' + al + '<small>L</small>';
       var hp = hw + hl ? hw / (hw + hl) : -1, ap = aw + al ? aw / (aw + al) : -1;
       $('preRecH').classList.toggle('lead', hp > ap && hp >= 0); $('preRecA').classList.toggle('lead', ap > hp && ap >= 0);
       var h2 = n(P.h2hHome), a2 = n(P.h2hAway), yrs = n(P.years);
       setText($('preH2hH'), h2); setText($('preH2hA'), a2);
-      setText($('preH2hLbl'), 'HEAD-TO-HEAD' + (yrs ? ' · LAST ' + yrs + (yrs === 1 ? ' YEAR' : ' YEARS') : ''));
+      $('preH2hLbl').innerHTML = 'HEAD-TO-HEAD WINS' + (yrs ? '<br>LAST ' + yrs + (yrs === 1 ? ' YEAR' : ' YEARS') : '');
       $('preH2hH').classList.toggle('lead', h2 > a2); $('preH2hA').classList.toggle('lead', a2 > h2);
       var lh = n(P.lastHome), la = n(P.lastAway);
       $('preLastRow').hidden = !(lh || la); // only shown once a score is entered
