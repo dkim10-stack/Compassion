@@ -177,7 +177,7 @@ html.mode-control #overlay{display:none}
 .lu-tag{position:absolute;left:0;top:0;min-width:56px;padding:7px 10px 6px;display:flex;flex-direction:column;align-items:center;
   background:var(--c);color:var(--c-ink)}
 .lu-tag .num{font-size:26px;line-height:1}
-.lu-tag .pos{font-size:11px;line-height:1;letter-spacing:1px;margin-top:4px}
+.lu-tag .pos{display:none}
 .lu-name{flex:none;height:50px;display:flex;align-items:center;justify-content:center;padding:0 10px;border-top:3px solid var(--c);
   text-transform:uppercase;text-align:center;overflow:hidden}
 .lu-name span{display:block;max-width:100%;white-space:nowrap;font-size:18px;line-height:1.1;overflow-wrap:anywhere}
@@ -196,7 +196,11 @@ html.mode-control #overlay{display:none}
 .cv-vs{transition:opacity .6s ease}
 /* While the pre-game board is up, the cover keeps its colors and label but hides its own logos and names */
 .cover.show.pre-on .cv-side .logo,.cover.show.pre-on .cv-name,.cover.pre-on .cv-vs{opacity:0;transition-delay:0s}
-.cv-label{position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:16px 44px;background:#0a0c12;color:#fff;
+.cv-top{position:absolute;left:50%;top:60px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.cv-top[hidden]{display:none}
+.cv-div{margin-top:8px;padding:10px 30px;background:#0a0c12;color:#fff;font-size:22px;letter-spacing:1px;white-space:nowrap}
+.cv-div:empty{display:none}
+.cv-label{padding:16px 44px;background:#0a0c12;color:#fff;
   font-size:30px;letter-spacing:1px;white-space:nowrap}
 .cv-label:empty{display:none}
 .cv-vs{position:absolute;left:50%;top:400px;width:140px;height:140px;margin-left:-70px;display:grid;place-items:center;
@@ -299,6 +303,9 @@ html.mode-control #overlay{display:none}
 .span-2{grid-column:span 2}
 .span-3{grid-column:1/-1}
 .setup-grid .card{align-self:start}
+.setup-col{display:flex;flex-direction:column;gap:10px;min-width:0}
+/* SETUP tab also always fits the window (scaled like the GAME tab) */
+.cp-grid.setup-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;max-width:none;padding:10px 14px;gap:10px;transform-origin:0 0}
 @media (max-width:1200px){.cp-grid{grid-template-columns:1fr 1fr}.span-2,.span-3{grid-column:1/-1}}
 @media (max-width:760px){.cp-grid{grid-template-columns:1fr;padding:12px}.span-2,.span-3{grid-column:auto}}
 .card{position:relative;background:rgba(18,24,40,.72);border:1px solid var(--line);border-radius:0;padding:16px;
@@ -330,6 +337,7 @@ html.mode-control #overlay{display:none}
 .score-btns .btn.three{border-color:var(--accent)}
 .score-btns .btn.minus{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.18);color:#ff8ea2}
 .tc-sub{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-top:10px}
+.btn.ftmiss{padding:12px 18px;font-size:15px}
 .foul-box{display:flex;align-items:center;gap:6px;min-width:0;background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:0;padding:6px 8px}
 .foul-box span{font-family:var(--bug-font);font-weight:700;font-size:11px;letter-spacing:2px;color:#fff}
 .foul-box b{font-family:var(--bug-font);font-weight:700;font-size:32px;font-weight:700;min-width:34px;text-align:center}
@@ -413,7 +421,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
 .logo-row .logo{width:44px;height:44px}
 .logo-row .logo .mono{font-size:14px}
 .logo-row .field{flex:1}
-.cam-setup{display:flex;flex-direction:column;gap:8px;margin-top:18px}
+.cam-setup{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .cam-setup>label{font-family:var(--bug-font);font-weight:700;font-size:10px;letter-spacing:2px;color:#fff;margin-top:4px}
 .cam-setup>.btn{align-self:flex-start;margin-top:4px}
 .scene-pick{display:flex;flex-wrap:wrap;gap:6px}
@@ -425,8 +433,8 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
 .roster td{padding:3px 4px}
 .roster td:first-child{width:58px}
 .roster td.pos-cell{width:64px}
-.roster td.ph{width:62px;white-space:nowrap}
-.ph-btn{position:relative;display:inline-grid;place-items:center;width:34px;height:40px;vertical-align:middle;cursor:pointer;
+.roster td.ph{width:96px;white-space:nowrap}
+.ph-btn{position:relative;display:inline-grid;place-items:center;width:64px;height:52px;vertical-align:middle;cursor:pointer;
   background:rgba(0,0,0,.35);border:1px dashed rgba(255,255,255,.3);color:#fff;font-size:18px;overflow:hidden}
 .ph-btn:hover{border-color:var(--accent);color:var(--accent)}
 .ph-btn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top;display:none}
@@ -510,7 +518,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     <div class="cover" id="cover">
       <div class="cv-side t-home"><div class="logo" data-logo-for="home"><img alt=""><span class="mono"></span></div><div class="cv-name" data-o="home.name"></div></div>
       <div class="cv-side t-away"><div class="logo" data-logo-for="away"><img alt=""><span class="mono"></span></div><div class="cv-name" data-o="away.name"></div></div>
-      <div class="cv-label" data-o="settings.label"></div>
+      <div class="cv-top" id="cvTop"><div class="cv-label" data-o="settings.label"></div><div class="cv-div" data-o="settings.division"></div></div>
       <div class="cv-vs">VS</div>
     </div>
 
@@ -587,7 +595,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
           <button class="btn sm" data-act="foul" data-team="home" data-n="1">+ FOUL</button>
           <span class="bonus-tag" id="cpBonusHome">BONUS</span>
         </div>
-        <button class="btn sm" data-act="ftMiss" data-team="home">FT MISS</button>
+        <button class="btn ftmiss" data-act="ftMiss" data-team="home">FT MISS</button>
       </div>
     </section>
 
@@ -634,7 +642,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
           <button class="btn sm" data-act="foul" data-team="away" data-n="1">+ FOUL</button>
           <span class="bonus-tag" id="cpBonusAway">BONUS</span>
         </div>
-        <button class="btn sm" data-act="ftMiss" data-team="away">FT MISS</button>
+        <button class="btn ftmiss" data-act="ftMiss" data-team="away">FT MISS</button>
       </div>
     </section>
 
@@ -736,6 +744,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       </div>
     </section>
 
+    <div class="setup-col">
     <!-- PRE-GAME STATS BOARD -->
     <section class="card pre-setup">
       <h4>PRE-GAME STATS</h4>
@@ -753,6 +762,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     <!-- PRE-GAME CONFIGURATION: BROADCAST -->
     <section class="card">
       <div class="field"><label>LABEL UNDER SCOREBOARD (LEAVE EMPTY TO HIDE)</label><input class="inp" maxlength="40" data-bind="settings.label"></div>
+      <div class="field" style="margin-top:10px"><label>COVER SCREEN SUBTITLE (E.G. VARSITY BOYS BASKETBALL)</label><input class="inp" maxlength="40" data-bind="settings.division"></div>
       <div class="cam-setup">
         <label>← LEFT ARROW SWITCHES TO</label>
         <div class="scene-pick" data-cam="camLeft"></div>
@@ -762,6 +772,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
         <p class="note" id="camNote"></p>
       </div>
     </section>
+    </div>
   </main>
   </div>
   <div class="scroll-btns" id="scrollBtns">
@@ -832,7 +843,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       pre: { homeW: 0, homeL: 0, awayW: 0, awayL: 0, years: 5, h2hHome: 0, h2hAway: 0, lastHome: 0, lastAway: 0 },
       flash: { id: 0, team: 'home' },
       pop: { id: 0, key: null, secs: 5 },
-      settings: { label: 'KAIAC Conference', camLeft: '', camRight: '', periods: 4, periodMin: 8, otMin: 4, bonusAt: 5, resetFouls: true, ftAuto: true }
+      settings: { label: 'KAIAC Conference', division: 'Varsity Boys Basketball', camLeft: '', camRight: '', periods: 4, periodMin: 8, otMin: 4, bonusAt: 5, resetFouls: true, ftAuto: true }
     };
   }
 
@@ -1094,8 +1105,8 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       for (var i = 0; i < 5; i++) {
         var p = t.roster[i], card = luCards[i];
         setText(card.num, p.num ? '#' + p.num : '');
-        setText(card.pos, p.pos || '');
-        card.num.parentNode.style.display = (p.num || p.pos) ? '' : 'none';
+        setText(card.pos, '');
+        card.num.parentNode.style.display = p.num ? '' : 'none';
         setText(card.name, p.name || '');
         fitText(card.name, 18, 12);
         var src = team === 'home' ? readPhoto(team, i) : ''; // away lineup never shows photos
@@ -1154,6 +1165,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       prev.period = s.period;
       stats.classList.toggle('show', !!s.show.stats);
       $('cover').classList.toggle('show', !!s.show.cover);
+      $('cvTop').hidden = !((s.settings.label || '').trim() || (s.settings.division || '').trim());
       renderPre(s);
       $('pre').classList.toggle('show', !!s.show.pre);
       $('cover').classList.toggle('pre-on', !!s.show.pre);
@@ -1296,12 +1308,11 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     function buildRoster(team, tableId) {
       var tbl = $(tableId);
       var photos = team === 'home'; // only the home lineup has player photos
-      var html = '<thead><tr><th>JERSEY #</th><th>PLAYER NAME</th><th>POS</th>' + (photos ? '<th>PHOTO</th>' : '') + '</tr></thead><tbody>';
+      var html = '<thead><tr><th>JERSEY #</th><th>PLAYER NAME</th>' + (photos ? '<th>PHOTO</th>' : '') + '</tr></thead><tbody>';
       for (var i = 0; i < 5; i++) {
         html += '<tr>' +
           '<td><input class="inp" maxlength="3" data-bind="' + team + '.roster.' + i + '.num" aria-label="' + team + ' starter ' + (i + 1) + ' jersey"></td>' +
           '<td><input class="inp" maxlength="40" data-bind="' + team + '.roster.' + i + '.name" aria-label="' + team + ' starter ' + (i + 1) + ' name"></td>' +
-          '<td class="pos-cell"><input class="inp" maxlength="3" data-type="upper" data-bind="' + team + '.roster.' + i + '.pos" aria-label="' + team + ' starter ' + (i + 1) + ' position"></td>' +
           (photos ? '<td class="ph"><label class="ph-btn" title="Upload player photo" data-ph="' + team + '.' + i + '"><img alt=""><span>+</span>' +
             '<input type="file" accept="image/*" data-photo="' + team + '.' + i + '"></label>' +
             '<button class="ph-x" title="Remove photo" data-act="clearPhoto" data-team="' + team + '" data-n="' + i + '">×</button></td>' : '') +
@@ -1354,16 +1365,12 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     function updateScrollBtns() {
       scrollBtns.classList.toggle('on', !scroller.classList.contains('fit') && scroller.scrollHeight > scroller.clientHeight + 4);
     }
-    // Scale the GAME tab so all of it is visible without scrolling, whatever the window size.
-    var gameGrid = root.querySelector('.game-grid');
+    // Scale the visible tab (GAME or SETUP) so all of it is visible without scrolling, whatever the window size.
     var GAME_MIN_W = 1180; // narrowest layout width before the panel is scaled instead of squeezed
     function fitGame() {
-      if (!gameGrid) return;
-      if (gameGrid.hidden) {
-        scroller.classList.remove('fit');
-        gameGrid.style.width = ''; gameGrid.style.transform = '';
-        return;
-      }
+      var grids = root.querySelectorAll('.game-grid, .setup-grid'), gameGrid = null;
+      grids.forEach(function (g) { if (g.hidden) { g.style.width = ''; g.style.transform = ''; } else gameGrid = g; });
+      if (!gameGrid) { scroller.classList.remove('fit'); return; }
       scroller.classList.add('fit');
       scroller.scrollTop = 0;
       var W = scroller.clientWidth, A = scroller.clientHeight, s = 1, Lw = W, H;
