@@ -143,17 +143,18 @@ html.mode-control #overlay{display:none}
 .pop-team small:empty{display:none}
 
 /* ---------- MODULE 3: LINEUP BAR (bottom of screen) ---------- */
-.lineup{position:absolute;left:230px;width:1460px;bottom:40px;height:255px;display:flex;gap:6px;
+.lineup{position:absolute;left:180px;width:1560px;bottom:40px;height:255px;display:flex;gap:6px;
   font-family:var(--bug-font);font-stretch:expanded;font-weight:700;color:#fff;
   transform:translateY(400px);transition:transform .7s var(--ease-out);z-index:30}
 .lineup.show{transform:none}
-/* Coaches tab sitting on top of the lineup bar */
-.lu-coach{position:absolute;left:0;bottom:100%;display:flex;align-items:baseline;gap:14px;padding:10px 18px;white-space:nowrap;
-  background:rgba(10,12,18,.94);box-shadow:0 -6px 20px rgba(0,0,0,.3)}
-.lu-coach:empty{display:none}
-.lu-coach small{font-size:11px;letter-spacing:1.5px}
-.lu-coach b{font-size:18px;letter-spacing:.5px;text-transform:uppercase}
-.lu-coach i{font-style:normal;width:2px;align-self:stretch;background:rgba(255,255,255,.2)}
+/* Coaches box between the team box and the player cards */
+.lu-coach{flex:none;width:230px;display:flex;flex-direction:column;background:rgba(10,12,18,.94);box-shadow:0 10px 30px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(40px);transition:opacity .4s ease,transform .55s var(--ease-out)}
+.lineup.show .lu-coach{opacity:1;transform:none;transition-delay:.13s}
+.lu-co{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 18px;min-height:0;overflow:hidden}
+.lu-co+.lu-co{border-top:3px solid var(--c)}
+.lu-co small{font-size:12px;letter-spacing:1.5px;line-height:1}
+.lu-co b{display:block;font-size:24px;line-height:1.1;text-transform:uppercase;overflow-wrap:anywhere}
 .lu-title{flex:none;width:232px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 12px 14px;
   background:var(--c);color:var(--c-ink);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .lu-title .logo{flex:1;min-height:0;width:100%;border-radius:0}
@@ -537,10 +538,13 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
 
     <!-- MODULE 3: LINEUP BAR -->
     <div class="lineup t-home" id="lineup">
-      <div class="lu-coach" id="luCoach"></div>
       <div class="lu-title">
         <div class="logo" id="luLogo"><img alt=""><span class="mono"></span></div>
         <div class="lu-word">LINEUP</div>
+      </div>
+      <div class="lu-coach">
+        <div class="lu-co"><small>HEAD COACH</small><b id="luHead"></b></div>
+        <div class="lu-co"><small>ASSISTANT COACH</small><b id="luAsst"></b></div>
       </div>
       <div class="lu-players" id="luPlayers"></div>
     </div>
@@ -737,10 +741,9 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     <section class="card">
       <div class="roster-team t-home"><h4>HOME LINEUP</h4><table class="roster" id="rosterHome"></table></div>
       <div class="coach-fields">
-        <div class="field"><label>HEAD COACH</label><input class="inp" maxlength="32" data-bind="home.coach"></div>
         <div class="grid2">
-          <div class="field"><label>ASSISTANT COACH (OPTIONAL)</label><input class="inp" maxlength="32" data-bind="home.asst1"></div>
-          <div class="field"><label>ASSISTANT COACH (OPTIONAL)</label><input class="inp" maxlength="32" data-bind="home.asst2"></div>
+          <div class="field"><label>HEAD COACH</label><input class="inp" maxlength="32" data-bind="home.coach"></div>
+          <div class="field"><label>ASSISTANT COACH</label><input class="inp" maxlength="32" data-bind="home.asst1"></div>
         </div>
       </div>
     </section>
@@ -817,7 +820,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       rev: 0,
       accent: '#ffffff',
       home: {
-        name: 'Central Eagles', abbr: 'CEN', color: '#1e6bff', coach: 'Coach Ramirez', asst1: '', asst2: '',
+        name: 'Central Eagles', abbr: 'CEN', color: '#1e6bff', coach: 'Coach Ramirez', asst1: 'Coach Lee', asst2: '',
         score: 0, fouls: 0, stats: emptyStats(),
         roster: [
           { num: '3', name: 'Marcus Hill', pos: 'G' },
@@ -1097,11 +1100,13 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     var luTarget = null, luShown = null, luTimer = null;
     function fillLineup(team, s) {
       var t = s[team];
-      var coachEl = $('luCoach'), asst = [t.asst1, t.asst2].filter(function (x) { return x && x.trim(); });
-      coachEl.innerHTML = '';
-      function add(tag, txt) { var e = document.createElement(tag); if (txt != null) e.textContent = txt; coachEl.appendChild(e); }
-      if (t.coach && t.coach.trim()) { add('small', 'HEAD COACH'); add('b', t.coach); }
-      if (asst.length) { if (coachEl.childNodes.length) add('i'); add('small', asst.length > 1 ? 'ASSISTANT COACHES' : 'ASSISTANT COACH'); add('b', asst.join('  ·  ')); }
+      [['luHead', t.coach], ['luAsst', t.asst1]].forEach(function (c) {
+        var el = $(c[0]), box = el.parentNode, size = 24;
+        setText(el, (c[1] || '').trim() || '—');
+        el.style.fontSize = size + 'px';
+        // shrink long names until they fit their half of the box (two lines allowed)
+        while (size > 14 && (el.scrollWidth > box.clientWidth - 36 || box.scrollHeight > box.clientHeight)) { size -= 1; el.style.fontSize = size + 'px'; }
+      });
       lineup.classList.remove('t-home', 't-away'); lineup.classList.add('t-' + team);
       setLogoEl($('luLogo'), team, s);
       for (var i = 0; i < 5; i++) {
