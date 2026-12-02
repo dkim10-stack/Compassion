@@ -145,8 +145,15 @@ html.mode-control #overlay{display:none}
 /* ---------- MODULE 3: LINEUP BAR (bottom of screen) ---------- */
 .lineup{position:absolute;left:230px;width:1460px;bottom:40px;height:255px;display:flex;gap:6px;
   font-family:var(--bug-font);font-stretch:expanded;font-weight:700;color:#fff;
-  transform:translateY(340px);transition:transform .7s var(--ease-out)}
+  transform:translateY(400px);transition:transform .7s var(--ease-out);z-index:30}
 .lineup.show{transform:none}
+/* Coaches tab sitting on top of the lineup bar */
+.lu-coach{position:absolute;left:0;bottom:100%;display:flex;align-items:baseline;gap:14px;padding:10px 18px;white-space:nowrap;
+  background:rgba(10,12,18,.94);box-shadow:0 -6px 20px rgba(0,0,0,.3)}
+.lu-coach:empty{display:none}
+.lu-coach small{font-size:11px;letter-spacing:1.5px}
+.lu-coach b{font-size:18px;letter-spacing:.5px;text-transform:uppercase}
+.lu-coach i{font-style:normal;width:2px;align-self:stretch;background:rgba(255,255,255,.2)}
 .lu-title{flex:none;width:232px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 12px 14px;
   background:var(--c);color:var(--c-ink);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .lu-title .logo{flex:1;min-height:0;width:100%;border-radius:0}
@@ -174,6 +181,45 @@ html.mode-control #overlay{display:none}
 .lu-name{flex:none;height:50px;display:flex;align-items:center;justify-content:center;padding:0 10px;border-top:3px solid var(--c);
   text-transform:uppercase;text-align:center;overflow:hidden}
 .lu-name span{display:block;max-width:100%;white-space:nowrap;font-size:18px;line-height:1.1;overflow-wrap:anywhere}
+
+/* ---------- COVER SCREEN (full screen, between games / warmups) ---------- */
+.cover{position:absolute;inset:0;z-index:20;display:grid;grid-template-columns:1fr 1fr;
+  font-family:var(--bug-font);font-stretch:expanded;font-weight:700;
+  opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
+.cover.show{opacity:1;visibility:visible;transition:opacity .9s ease,visibility 0s}
+.cv-side{display:flex;flex-direction:column;align-items:center;padding:210px 70px 0;background:var(--c);color:var(--c-ink);text-align:center}
+.cv-side .logo{width:340px;height:340px;border-radius:0}
+.cv-side .logo .mono{border-radius:0;font-family:var(--bug-font);font-stretch:expanded;font-weight:700;font-size:110px;background:rgba(0,0,0,.22);color:#fff}
+.cv-name{margin-top:36px;font-size:58px;line-height:1.08;text-transform:uppercase;max-width:780px}
+.cv-side .logo,.cv-name{opacity:0;transform:translateY(24px);transition:opacity .8s ease .25s,transform .9s var(--ease-out) .25s}
+.cover.show .cv-side .logo,.cover.show .cv-name{opacity:1;transform:none}
+.cv-label{position:absolute;left:50%;top:70px;transform:translateX(-50%);padding:16px 44px;background:#0a0c12;color:#fff;
+  font-size:30px;letter-spacing:1px;white-space:nowrap}
+.cv-label:empty{display:none}
+.cv-vs{position:absolute;left:50%;top:330px;width:140px;height:140px;margin-left:-70px;display:grid;place-items:center;
+  background:#0a0c12;color:#fff;font-size:56px;letter-spacing:1px}
+
+/* ---------- PRE-GAME STATS BOARD (season records + head-to-head) ---------- */
+.pre{position:absolute;left:50%;bottom:40px;width:1200px;margin-left:-600px;z-index:30;color:#fff;
+  font-family:var(--bug-font);font-stretch:expanded;font-weight:700;background:rgba(10,12,18,.95);box-shadow:0 10px 30px rgba(0,0,0,.45);
+  transform:translateY(340px);transition:transform .7s var(--ease-out)}
+.pre.show{transform:none}
+.pre-head{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 26px;background:#161a24}
+.pre-head::before,.pre-head::after{content:"";position:absolute;top:0;bottom:0;width:10px}
+.pre-head::before{left:0;background:var(--home)}
+.pre-head::after{right:0;background:var(--away)}
+.pre-team{display:flex;align-items:center;gap:14px}
+.pre-team.r{justify-content:flex-end}
+.pre-team .logo{width:58px;height:58px;border-radius:0}
+.pre-team .logo .mono{border-radius:0;font-family:var(--bug-font);font-stretch:expanded;font-weight:700;font-size:16px}
+.pre-team b{font-size:30px}
+.pre-title{font-size:18px;letter-spacing:2px}
+.pre-row{display:grid;grid-template-columns:260px 1fr 260px;align-items:center;padding:18px 26px;border-top:1px solid rgba(255,255,255,.08)}
+.pre-row .lbl{text-align:center;font-size:18px;letter-spacing:1px}
+.pre-row .v{justify-self:start;min-width:120px;padding:8px 16px;text-align:center;font-size:40px;line-height:1;transition:background-color .4s}
+.pre-row .v.r{justify-self:end}
+.pre-row .v.h.lead{background:var(--home);color:var(--home-ink)}
+.pre-row .v.a.lead{background:var(--away);color:var(--away-ink)}
 
 /* ---------- MODULE 4: LIVE STATS SIDEBAR ---------- */
 .stats{position:absolute;right:48px;top:150px;width:600px;border-radius:0;overflow:hidden;color:#fff;
@@ -342,7 +388,7 @@ input[type=file].inp{padding:7px;font-size:12px;cursor:pointer}
 .cp-scroll.fit{overflow:hidden}
 .cp-grid.game-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;max-width:none;padding:10px 14px;gap:10px;transform-origin:0 0}
 .game-grid .span-3{grid-column:1/-1}
-.game-grid .trig{grid-template-columns:2fr 1fr 2fr}
+.game-grid .trig{grid-template-columns:1fr 1fr 1fr 1fr 1.8fr}
 .cam-btn{overflow:hidden;text-overflow:ellipsis}
 .game-grid .pop-btns{grid-template-columns:repeat(4,minmax(0,1fr))}
 .stat-table{width:100%;border-collapse:separate;border-spacing:0 5px;min-width:760px}
@@ -394,6 +440,13 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
   color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:0;padding:6px 10px;margin-right:10px;cursor:pointer}
 .roster .inp{padding:7px 8px}
 .roster-team+.roster-team{margin-top:16px}
+.coach-fields{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.pre-setup h4{font-family:var(--bug-font);font-weight:700;font-size:20px;letter-spacing:2px;color:#fff;margin-bottom:10px}
+.rec-row{display:grid;grid-template-columns:70px 80px auto 80px;justify-content:start;align-items:center;gap:10px;margin-top:8px}
+.rec-row span{font-family:var(--bug-font);font-weight:700;font-size:18px;color:var(--c)}
+.rec-row em{font-style:normal;font-family:var(--bug-font);font-weight:700;font-size:13px;color:#fff;text-align:center}
+.rec-row .inp,.inp.yrs{text-align:center}
+.inp.yrs{display:inline-block;width:52px;padding:4px 6px;margin:0 4px}
 .roster-team h4{font-family:var(--bug-font);font-weight:700;font-weight:700;font-size:20px;letter-spacing:2px;color:var(--c);margin-bottom:6px}
 .keylog{position:fixed;left:12px;bottom:12px;z-index:30;width:560px;max-width:calc(100vw - 24px);max-height:70vh;overflow:auto;display:none;
   background:#000;border:1px solid #fff;color:#fff;font:12px/1.45 Menlo,Consolas,monospace;padding:10px 12px;white-space:pre}
@@ -453,8 +506,28 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       </div>
     </div>
 
+    <!-- COVER SCREEN -->
+    <div class="cover" id="cover">
+      <div class="cv-side t-home"><div class="logo" data-logo-for="home"><img alt=""><span class="mono"></span></div><div class="cv-name" data-o="home.name"></div></div>
+      <div class="cv-side t-away"><div class="logo" data-logo-for="away"><img alt=""><span class="mono"></span></div><div class="cv-name" data-o="away.name"></div></div>
+      <div class="cv-label" data-o="settings.label"></div>
+      <div class="cv-vs">VS</div>
+    </div>
+
+    <!-- PRE-GAME STATS BOARD -->
+    <div class="pre" id="pre">
+      <div class="pre-head">
+        <div class="pre-team t-home"><div class="logo" data-logo-for="home"><img alt=""><span class="mono"></span></div><b data-o="home.abbr"></b></div>
+        <div class="pre-title">PRE-GAME</div>
+        <div class="pre-team r t-away"><b data-o="away.abbr"></b><div class="logo" data-logo-for="away"><img alt=""><span class="mono"></span></div></div>
+      </div>
+      <div class="pre-row"><span class="v h" id="preRecH"></span><span class="lbl">SEASON RECORD</span><span class="v r a" id="preRecA"></span></div>
+      <div class="pre-row"><span class="v h" id="preH2hH"></span><span class="lbl" id="preH2hLbl">HEAD-TO-HEAD</span><span class="v r a" id="preH2hA"></span></div>
+    </div>
+
     <!-- MODULE 3: LINEUP BAR -->
     <div class="lineup t-home" id="lineup">
+      <div class="lu-coach" id="luCoach"></div>
       <div class="lu-title">
         <div class="logo" id="luLogo"><img alt=""><span class="mono"></span></div>
         <div class="lu-word">LINEUP</div>
@@ -567,11 +640,16 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     <!-- TRIGGER TOGGLES -->
     <section class="card trig span-3">
       <div class="trig-group">
+        <span class="lbl">COVER SCREEN</span>
+        <div class="btns one"><button class="btn" data-act="cover" id="tgCover">SHOW COVER</button></div>
+      </div>
+      <div class="trig-group">
         <span class="lbl">LINEUP</span>
-        <div class="btns">
-          <button class="btn" data-act="lineup" data-team="home" id="tgLuHome">SHOW HOME</button>
-          <button class="btn" data-act="lineup" data-team="away" id="tgLuAway">SHOW AWAY</button>
-        </div>
+        <div class="btns one"><button class="btn" data-act="lineup" data-team="home" id="tgLuHome">SHOW LINEUP</button></div>
+      </div>
+      <div class="trig-group">
+        <span class="lbl">PRE-GAME STATS</span>
+        <div class="btns one"><button class="btn" data-act="pre" id="tgPre">SHOW PRE-GAME</button></div>
       </div>
       <div class="trig-group">
         <span class="lbl">LIVE STATS CARD</span>
@@ -648,7 +726,24 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     <!-- PRE-GAME CONFIGURATION: ROSTERS -->
     <section class="card">
       <div class="roster-team t-home"><h4>HOME LINEUP</h4><table class="roster" id="rosterHome"></table></div>
-      <div class="roster-team t-away"><h4>AWAY LINEUP</h4><table class="roster" id="rosterAway"></table></div>
+      <div class="coach-fields">
+        <div class="field"><label>HEAD COACH</label><input class="inp" maxlength="32" data-bind="home.coach"></div>
+        <div class="grid2">
+          <div class="field"><label>ASSISTANT COACH (OPTIONAL)</label><input class="inp" maxlength="32" data-bind="home.asst1"></div>
+          <div class="field"><label>ASSISTANT COACH (OPTIONAL)</label><input class="inp" maxlength="32" data-bind="home.asst2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRE-GAME STATS BOARD -->
+    <section class="card pre-setup">
+      <h4>PRE-GAME STATS</h4>
+      <div class="field"><label>SEASON RECORD (WINS – LOSSES)</label></div>
+      <div class="rec-row t-home"><span data-o="home.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.homeW" data-type="count" aria-label="Home wins"><em>–</em><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.homeL" data-type="count" aria-label="Home losses"></div>
+      <div class="rec-row t-away"><span data-o="away.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.awayW" data-type="count" aria-label="Away wins"><em>–</em><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.awayL" data-type="count" aria-label="Away losses"></div>
+      <div class="field" style="margin-top:14px"><label>HEAD-TO-HEAD WINS OVER THE LAST <input class="inp yrs" inputmode="numeric" maxlength="2" data-bind="pre.years" data-type="count" aria-label="Number of years"> YEARS</label></div>
+      <div class="rec-row t-home"><span data-o="home.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.h2hHome" data-type="count" aria-label="Home head-to-head wins"><em>WINS</em></div>
+      <div class="rec-row t-away"><span data-o="away.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.h2hAway" data-type="count" aria-label="Away head-to-head wins"><em>WINS</em></div>
     </section>
 
     <!-- PRE-GAME CONFIGURATION: BROADCAST -->
@@ -699,14 +794,14 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
   var MODE = /(^|[#?&])control\b/i.test(location.hash + '&' + location.search) ? 'control' : 'overlay';
   document.documentElement.classList.add('mode-' + MODE);
 
-  function emptyStats() { return { reb: 0, to: 0, stl: 0, tpm: 0, ftm: 0, fta: 0 }; }
+  function emptyStats() { return { reb: 0, to: 0, stl: 0, tpm: 0, ftm: 0, fta: 0, pf: 0 }; }
 
   function defaultState() {
     return {
       rev: 0,
       accent: '#ffffff',
       home: {
-        name: 'Central Eagles', abbr: 'CEN', color: '#1e6bff', coach: 'Coach Ramirez',
+        name: 'Central Eagles', abbr: 'CEN', color: '#1e6bff', coach: 'Coach Ramirez', asst1: '', asst2: '',
         score: 0, fouls: 0, stats: emptyStats(),
         roster: [
           { num: '3', name: 'Marcus Hill', pos: 'G' },
@@ -729,7 +824,8 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       },
       period: 1,
       clock: { running: false, remainingMs: 8 * 60000, startedAt: 0 },
-      show: { bug: true, lineup: null, stats: false },
+      show: { bug: true, lineup: null, stats: false, cover: false, pre: false },
+      pre: { homeW: 0, homeL: 0, awayW: 0, awayL: 0, years: 5, h2hHome: 0, h2hAway: 0 },
       flash: { id: 0, team: 'home' },
       pop: { id: 0, key: null, secs: 5 },
       settings: { label: 'KAIAC Conference', camLeft: '', camRight: '', periods: 4, periodMin: 8, otMin: 4, bonusAt: 5, resetFouls: true, ftAuto: true }
@@ -756,7 +852,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       }
       s[t].roster = out;
     });
-    if (s.show.lineup !== 'home' && s.show.lineup !== 'away') s.show.lineup = null;
+    if (s.show.lineup !== 'home') s.show.lineup = null; // only the home lineup exists now
     return s;
   }
   function readRaw() { try { return localStorage.getItem(STATE_KEY); } catch (e) { return null; } }
@@ -857,7 +953,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     { key: 'tpm', label: '3-POINTERS' },
     { key: 'ft', label: 'FREE THROW %' },
     { key: 'ftm', label: 'FREE THROWS MADE' },
-    { key: 'stl', label: 'STEALS' }
+    { key: 'pf', label: 'TEAM FOULS', lowerBetter: true }
   ];
   function statValue(s, team, key) {
     var t = s[team];
@@ -964,9 +1060,27 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       });
     }
 
+    // Pre-game board: season records and head-to-head; the better number gets the team-color box.
+    function renderPre(s) {
+      var P = s.pre || {}, n = function (v) { return Math.max(0, parseInt(v, 10) || 0); };
+      var hw = n(P.homeW), hl = n(P.homeL), aw = n(P.awayW), al = n(P.awayL);
+      setText($('preRecH'), hw + '-' + hl); setText($('preRecA'), aw + '-' + al);
+      var hp = hw + hl ? hw / (hw + hl) : -1, ap = aw + al ? aw / (aw + al) : -1;
+      $('preRecH').classList.toggle('lead', hp > ap && hp >= 0); $('preRecA').classList.toggle('lead', ap > hp && ap >= 0);
+      var h2 = n(P.h2hHome), a2 = n(P.h2hAway), yrs = n(P.years);
+      setText($('preH2hH'), h2); setText($('preH2hA'), a2);
+      setText($('preH2hLbl'), 'HEAD-TO-HEAD' + (yrs ? ' · LAST ' + yrs + (yrs === 1 ? ' YEAR' : ' YEARS') : ''));
+      $('preH2hH').classList.toggle('lead', h2 > a2); $('preH2hA').classList.toggle('lead', a2 > h2);
+    }
+
     var luTarget = null, luShown = null, luTimer = null;
     function fillLineup(team, s) {
       var t = s[team];
+      var coachEl = $('luCoach'), asst = [t.asst1, t.asst2].filter(function (x) { return x && x.trim(); });
+      coachEl.innerHTML = '';
+      function add(tag, txt) { var e = document.createElement(tag); if (txt != null) e.textContent = txt; coachEl.appendChild(e); }
+      if (t.coach && t.coach.trim()) { add('small', 'HEAD COACH'); add('b', t.coach); }
+      if (asst.length) { if (coachEl.childNodes.length) add('i'); add('small', asst.length > 1 ? 'ASSISTANT COACHES' : 'ASSISTANT COACH'); add('b', asst.join('  ·  ')); }
       lineup.classList.remove('t-home', 't-away'); lineup.classList.add('t-' + team);
       setLogoEl($('luLogo'), team, s);
       for (var i = 0; i < 5; i++) {
@@ -1031,6 +1145,9 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       if (!first && s.period !== prev.period) restart(bugPeriod, 'bump');
       prev.period = s.period;
       stats.classList.toggle('show', !!s.show.stats);
+      $('cover').classList.toggle('show', !!s.show.cover);
+      renderPre(s);
+      $('pre').classList.toggle('show', !!s.show.pre);
       renderStats(s);
       updateLineup(s);
       updatePop(s, first);
@@ -1186,13 +1303,11 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     buildRoster('home', 'rosterHome');
     // Away photos are no longer used: free their storage space.
     for (var ai = 0; ai < 5; ai++) { try { localStorage.removeItem(photoKey('away', ai)); } catch (e) {} }
-    buildRoster('away', 'rosterAway');
 
     var LOG_ROWS = [
       { key: 'tpm', label: '3-POINTERS' },
       { key: 'fta', label: 'FREE THROWS ATTEMPTED' },
-      { key: 'ftm', label: 'FREE THROWS MADE' },
-      { key: 'stl', label: 'STEALS' }
+      { key: 'ftm', label: 'FREE THROWS MADE' }
     ];
     $('statLoggerHead').innerHTML = '<tr><th>STATS</th>' + LOG_ROWS.map(function (r) { return '<th>' + r.label + '</th>'; }).join('') + '</tr>';
     $('statLogger').innerHTML = TEAMS.map(function (team) {
@@ -1337,6 +1452,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       var v;
       if (type === 'bool') v = el.checked;
       else if (type === 'int') { v = parseInt(el.value, 10); if (isNaN(v) || v < 1) return; }
+      else if (type === 'count') { var dg = el.value.replace(/[^0-9]/g, ''); if (dg !== el.value) el.value = dg; v = dg === '' ? 0 : parseInt(dg, 10); }
       else if (type === 'num') { v = parseFloat(el.value); if (isNaN(v) || v <= 0) return; }
       else if (type === 'upper') { v = el.value.toUpperCase(); if (el.value !== v) { var p = el.selectionStart; el.value = v; el.setSelectionRange(p, p); } }
       else v = el.value;
@@ -1487,6 +1603,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
           if (n < 0 && state[t].fouls <= 0) return;
           pushUndo(teamName(t) + (n > 0 ? ' FOUL' : ' FOUL −1'));
           state[t].fouls = Math.max(0, state[t].fouls + n);
+          state[t].stats.pf = Math.max(0, (state[t].stats.pf || 0) + n); // game total for the stats card
           break;
         case 'stat': {
           var st = state[t].stats, k = d.key;
@@ -1512,7 +1629,15 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
         case 'clockAdj': logLine('      >> clock ' + (n > 0 ? '+' : '') + n + 's'); clockSet(clockRemaining(state.clock) + n * 1000, true); return;
         case 'clockSet': doClockSet(); return;
         case 'clockReset': clockSet(periodLengthMs(state), false); return;
-        case 'lineup': state.show.lineup = state.show.lineup === t ? null : t; break;
+        case 'lineup':
+          state.show.lineup = state.show.lineup ? null : 'home';
+          if (state.show.lineup) state.show.pre = false; // both use the bottom of the screen
+          break;
+        case 'pre':
+          state.show.pre = !state.show.pre;
+          if (state.show.pre) state.show.lineup = null;
+          break;
+        case 'cover': state.show.cover = !state.show.cover; break;
         case 'stats': state.show.stats = !state.show.stats; break;
         case 'pop': {
           var cur = popActive();
@@ -1700,11 +1825,13 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       setText($('cpPeriod'), periodLong(state));
       $('cpBonusHome').classList.toggle('on', state.away.fouls >= state.settings.bonusAt);
       $('cpBonusAway').classList.toggle('on', state.home.fouls >= state.settings.bonusAt);
-      var lh = $('tgLuHome'), la = $('tgLuAway'), ts = $('tgStats');
-      lh.classList.toggle('on', state.show.lineup === 'home');
-      la.classList.toggle('on', state.show.lineup === 'away');
-      setText(lh, state.show.lineup === 'home' ? 'HIDE HOME' : 'SHOW HOME');
-      setText(la, state.show.lineup === 'away' ? 'HIDE AWAY' : 'SHOW AWAY');
+      var lh = $('tgLuHome'), ts = $('tgStats'), tc = $('tgCover'), tp = $('tgPre');
+      lh.classList.toggle('on', !!state.show.lineup);
+      setText(lh, state.show.lineup ? 'HIDE LINEUP' : 'SHOW LINEUP');
+      tc.classList.toggle('on', !!state.show.cover);
+      setText(tc, state.show.cover ? 'HIDE COVER' : 'SHOW COVER');
+      tp.classList.toggle('on', !!state.show.pre);
+      setText(tp, state.show.pre ? 'HIDE PRE-GAME' : 'SHOW PRE-GAME');
       ts.classList.toggle('on', !!state.show.stats);
       setText(ts, state.show.stats ? 'HIDE STATS' : 'SHOW STATS');
       document.title = (state.home.abbr || 'HOME') + ' ' + state.home.score + ' – ' + state.away.score + ' ' + (state.away.abbr || 'AWAY') + ' · YISSPN Live Control';
