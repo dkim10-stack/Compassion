@@ -530,7 +530,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       <div class="pre-mid">
         <div class="pre-title">PRE-GAME</div>
         <div class="pre-row"><span class="v h" id="preRecH"></span><span class="lbl">SEASON RECORD</span><span class="v r a" id="preRecA"></span></div>
-        <div class="pre-row"><span class="v h" id="preH2hH"></span><span class="lbl" id="preH2hLbl">HEAD-TO-HEAD</span><span class="v r a" id="preH2hA"></span></div>
+        <div class="pre-row"><span class="v h" id="prePlaceH"></span><span class="lbl">25/26 KAIAC<br>PLACEMENT</span><span class="v r a" id="prePlaceA"></span></div>
         <div class="pre-row" id="preLastRow"><span class="v h" id="preLastH"></span><span class="lbl">LAST HEAD-TO-HEAD<br>RESULT</span><span class="v r a" id="preLastA"></span></div>
       </div>
       <div class="pre-side t-away"><div class="logo" data-logo-for="away"><img alt=""><span class="mono"></span></div><b data-o="away.abbr"></b></div>
@@ -755,9 +755,9 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       <div class="field"><label>SEASON RECORD (WINS – LOSSES)</label></div>
       <div class="rec-row t-home"><span data-o="home.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.homeW" data-type="count" aria-label="Home wins"><em>–</em><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.homeL" data-type="count" aria-label="Home losses"></div>
       <div class="rec-row t-away"><span data-o="away.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.awayW" data-type="count" aria-label="Away wins"><em>–</em><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.awayL" data-type="count" aria-label="Away losses"></div>
-      <div class="field" style="margin-top:14px"><label>HEAD-TO-HEAD WINS OVER THE LAST <input class="inp yrs" inputmode="numeric" maxlength="2" data-bind="pre.years" data-type="count" aria-label="Number of years"> YEARS</label></div>
-      <div class="rec-row t-home"><span data-o="home.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.h2hHome" data-type="count" aria-label="Home head-to-head wins"><em>WINS</em></div>
-      <div class="rec-row t-away"><span data-o="away.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.h2hAway" data-type="count" aria-label="Away head-to-head wins"><em>WINS</em></div>
+      <div class="field" style="margin-top:14px"><label>25/26 KAIAC PLACEMENT (E.G. 1ST, 2ND, 3RD)</label></div>
+      <div class="rec-row t-home"><span data-o="home.abbr"></span><input class="inp" maxlength="6" autocomplete="off" placeholder="1st" data-bind="pre.placeHome" aria-label="Home KAIAC placement"></div>
+      <div class="rec-row t-away"><span data-o="away.abbr"></span><input class="inp" maxlength="6" autocomplete="off" placeholder="2nd" data-bind="pre.placeAway" aria-label="Away KAIAC placement"></div>
       <div class="field" style="margin-top:14px"><label>LAST HEAD-TO-HEAD RESULT (FINAL SCORE)</label></div>
       <div class="rec-row t-home"><span data-o="home.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.lastHome" data-type="count" aria-label="Home score in last meeting"><em>PTS</em></div>
       <div class="rec-row t-away"><span data-o="away.abbr"></span><input class="inp" inputmode="numeric" maxlength="3" data-bind="pre.lastAway" data-type="count" aria-label="Away score in last meeting"><em>PTS</em></div>
@@ -844,7 +844,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       period: 1,
       clock: { running: false, remainingMs: 8 * 60000, startedAt: 0 },
       show: { bug: true, lineup: null, stats: false, cover: false, pre: false },
-      pre: { homeW: 0, homeL: 0, awayW: 0, awayL: 0, years: 5, h2hHome: 0, h2hAway: 0, lastHome: 0, lastAway: 0 },
+      pre: { homeW: 0, homeL: 0, awayW: 0, awayL: 0, placeHome: '', placeAway: '', lastHome: 0, lastAway: 0 },
       flash: { id: 0, team: 'home' },
       pop: { id: 0, key: null, secs: 5 },
       settings: { label: 'KAIAC Conference', division: 'Varsity Boys Basketball', camLeft: '', camRight: '', periods: 4, periodMin: 8, otMin: 4, bonusAt: 5, resetFouls: true, ftAuto: true }
@@ -1087,10 +1087,23 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       $('preRecA').innerHTML = aw + '<small>W</small> ' + al + '<small>L</small>';
       var hp = hw + hl ? hw / (hw + hl) : -1, ap = aw + al ? aw / (aw + al) : -1;
       $('preRecH').classList.toggle('lead', hp > ap && hp >= 0); $('preRecA').classList.toggle('lead', ap > hp && ap >= 0);
-      var h2 = n(P.h2hHome), a2 = n(P.h2hAway), yrs = n(P.years);
-      setText($('preH2hH'), h2); setText($('preH2hA'), a2);
-      $('preH2hLbl').innerHTML = 'HEAD-TO-HEAD WINS' + (yrs ? '<br>LAST ' + yrs + (yrs === 1 ? ' YEAR' : ' YEARS') : '');
-      $('preH2hH').classList.toggle('lead', h2 > a2); $('preH2hA').classList.toggle('lead', a2 > h2);
+      function ordinal(v) {
+        v = String(v || '').trim();
+        if (!/^\d+$/.test(v)) return v;
+        var k = +v, sfx = (k % 100 >= 11 && k % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[k % 10] || 'th');
+        return k + sfx;
+      }
+      function showPlace(el, v) {
+        var txt = ordinal(v), m = /^([^0-9]*\d+)(.*)$/.exec(txt);
+        el.textContent = '';
+        if (!txt) { el.textContent = '—'; return; }
+        if (!m) { el.textContent = txt.toUpperCase(); return; }
+        el.appendChild(document.createTextNode(m[1]));
+        if (m[2]) { var sm = document.createElement('small'); sm.textContent = m[2].toUpperCase(); el.appendChild(sm); }
+      }
+      showPlace($('prePlaceH'), P.placeHome); showPlace($('prePlaceA'), P.placeAway);
+      var ph = parseInt(String(P.placeHome || '').replace(/^\D+/, ''), 10), pa = parseInt(String(P.placeAway || '').replace(/^\D+/, ''), 10);
+      $('prePlaceH').classList.toggle('lead', ph > 0 && pa > 0 && ph < pa); $('prePlaceA').classList.toggle('lead', ph > 0 && pa > 0 && pa < ph);
       var lh = n(P.lastHome), la = n(P.lastAway);
       $('preLastRow').hidden = !(lh || la); // only shown once a score is entered
       setText($('preLastH'), lh); setText($('preLastA'), la);
