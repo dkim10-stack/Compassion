@@ -154,7 +154,9 @@ html.mode-control #overlay{display:none}
 .lu-co{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:0 14px;min-height:0;overflow:hidden}
 .lu-co+.lu-co{border-top:3px solid var(--c)}
 .lu-co small{font-size:12px;letter-spacing:1.5px;line-height:1}
-.lu-co b{display:block;font-size:24px;line-height:1.1;text-transform:uppercase;overflow-wrap:anywhere}
+.lu-co b{display:block;font-size:24px;line-height:1.1;text-transform:uppercase;overflow-wrap:normal}
+.lu-co b+b{margin-top:-2px}
+.lu-co b:empty,.lu-co[hidden]{display:none}
 .lu-title{flex:none;width:232px;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 12px 14px;
   background:var(--c);color:var(--c-ink);box-shadow:0 10px 30px rgba(0,0,0,.45)}
 .lu-title .logo{flex:1;min-height:0;width:100%;border-radius:0}
@@ -547,7 +549,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
       </div>
       <div class="lu-coach">
         <div class="lu-co"><small>HEAD COACH</small><b id="luHead"></b></div>
-        <div class="lu-co"><small>ASSISTANT COACH</small><b id="luAsst"></b></div>
+        <div class="lu-co" id="luAsstBox"><small id="luAsstLbl">ASSISTANT COACH</small><b id="luAsst"></b><b id="luAsst2"></b></div>
       </div>
       <div class="lu-players" id="luPlayers"></div>
     </div>
@@ -747,6 +749,7 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
         <div class="grid2">
           <div class="field"><label>HEAD COACH</label><input class="inp" maxlength="32" data-bind="home.coach"></div>
           <div class="field"><label>ASSISTANT COACH</label><input class="inp" maxlength="32" data-bind="home.asst1"></div>
+          <div class="field"><label>ASSISTANT COACH 2 (OPTIONAL)</label><input class="inp" maxlength="32" data-bind="home.asst2"></div>
         </div>
       </div>
     </section>
@@ -1116,13 +1119,22 @@ kbd{font-family:var(--bug-font);font-weight:700;font-size:11px;padding:2px 7px;b
     var luTarget = null, luShown = null, luTimer = null;
     function fillLineup(team, s) {
       var t = s[team];
-      // Both coach names use the same size: 24px, or smaller only if a long name would not fit its half of the box.
-      var coachEls = [['luHead', t.coach], ['luAsst', t.asst1]].map(function (c) {
-        var el = $(c[0]); setText(el, (c[1] || '').trim() || '—'); return el;
-      });
+      // Head coach on top; below it one or two assistant coaches (only the ones that are filled in).
+      // All coach names use the same size: 24px, or smaller only if a long name would not fit.
+      var assts = [t.asst1, t.asst2].map(function (x) { return (x || '').trim(); }).filter(Boolean);
+      setText($('luHead'), (t.coach || '').trim() || '—');
+      setText($('luAsst'), assts[0] || ''); setText($('luAsst2'), assts[1] || '');
+      setText($('luAsstLbl'), assts.length > 1 ? 'ASSISTANT COACHES' : 'ASSISTANT COACH');
+      $('luAsstBox').hidden = !assts.length;
+      var coachEls = [$('luHead'), $('luAsst'), $('luAsst2')];
       var size = 24;
       function coachOverflow() {
-        return coachEls.some(function (el) { var box = el.parentNode; return el.scrollWidth > box.clientWidth - 28 || box.scrollHeight > box.clientHeight; });
+        // only visible names count; a name overflows if a word is wider than the box or the section runs out of height
+        return coachEls.some(function (el) {
+          if (!el.textContent || el.parentNode.hidden) return false;
+          var box = el.parentNode;
+          return el.scrollWidth > el.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1;
+        });
       }
       coachEls.forEach(function (el) { el.style.fontSize = size + 'px'; });
       while (size > 14 && coachOverflow()) { size -= 1; coachEls.forEach(function (el) { el.style.fontSize = size + 'px'; }); }
